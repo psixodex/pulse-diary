@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Дневник давления</string>
+    <string name="notification_channel_name">Напоминания об измерении</string>
+    <string name="notification_channel_description">Ежедневные напоминания внести показатели давления</string>
+    <string name="notification_title">Пора измерить давление</string>
+    <string name="notification_text">Уделите минуту здоровью и внесите результат в дневник.</string>
+    <string name="backup_schema">pressure_diary_backup</string>
+    <string name="widget_no_data">Нет измерений</string>
+    <string name="widget_add">Добавить</string>
+    <string name="widget_pulse">Пульс %1$d · %2$s</string>
+</resources>
