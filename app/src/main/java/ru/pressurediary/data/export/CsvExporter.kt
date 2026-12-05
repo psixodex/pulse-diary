@@ -36,7 +36,7 @@ class CsvExporter @Inject constructor(
             builder.append(
                 "Дата и время;Систолическое;Диастолическое;Пульс;Рука;" +
                     "Положение;Симптомы;Препарат;Дозировка;Заметка;" +
-                    "Условия;Стресс;Качество сна;Вес, кг;Активность;Минуты активности;" +
+                    "Условия;Стресс;Качество сна;Сон, ч;Вес, кг;Активность;Минуты активности;" +
                     "Алкоголь;Сигареты\n"
             )
 
@@ -57,6 +57,7 @@ class CsvExporter @Inject constructor(
                         measurement.stressLevel.takeIf { it > 0 }?.toString().orEmpty(),
                         measurement.sleepQuality
                             .takeIf { it != SleepQuality.NOT_SET }?.label.orEmpty(),
+                        measurement.sleepHours?.let { weightFormatter.format(it) }.orEmpty(),
                         measurement.weightKg?.let { weightFormatter.format(it) }.orEmpty(),
                         measurement.activityType
                             .takeIf { it != ActivityType.NONE }?.label.orEmpty(),

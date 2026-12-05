@@ -29,15 +29,14 @@ enum class PressureCategory(val label: String) {
 
     companion object {
         /**
-         * Упрощённая бытовая классификация для цветовой индикации:
-         * низкое — ниже 90/60, нормальное — ниже 130/85,
-         * повышенное — ниже 140/90, высокое — 140/90 и выше.
+         * Классификация для цветовой индикации. Повышенные значения имеют
+         * приоритет над низкими: например, 160/50 — высокое, а не низкое.
          */
         fun of(systolic: Int, diastolic: Int): PressureCategory = when {
+            systolic >= 140 || diastolic >= 90 -> HIGH
+            systolic >= 130 || diastolic >= 85 -> ELEVATED
             systolic < 90 || diastolic < 60 -> LOW
-            systolic < 130 && diastolic < 85 -> NORMAL
-            systolic < 140 && diastolic < 90 -> ELEVATED
-            else -> HIGH
+            else -> NORMAL
         }
     }
 }

@@ -49,6 +49,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.pressurediary.domain.model.ActivityType
 import ru.pressurediary.domain.model.Measurement
+import ru.pressurediary.domain.model.SleepAdvisor
 import ru.pressurediary.domain.model.SleepQuality
 import ru.pressurediary.ui.components.EmptyState
 import ru.pressurediary.ui.components.PressureBadge
@@ -168,6 +169,12 @@ fun MeasurementDetailScreen(
                             if (measurement.sleepQuality != SleepQuality.NOT_SET) {
                                 DetailRow("Качество сна", measurement.sleepQuality.label)
                             }
+                            measurement.sleepHours?.let { hours ->
+                                DetailRow(
+                                    "Сон",
+                                    String.format(Locale.getDefault(), "%.1f ч", hours)
+                                )
+                            }
                             measurement.weightKg?.let { weight ->
                                 DetailRow(
                                     "Вес",
@@ -192,6 +199,18 @@ fun MeasurementDetailScreen(
                             if (measurement.cigarettes > 0) {
                                 DetailRow("Сигареты", "${measurement.cigarettes} шт.")
                             }
+                        }
+                    }
+
+                    SleepAdvisor.advice(
+                        measurement.sleepHours,
+                        measurement.category
+                    )?.let { advice ->
+                        DetailCard(title = "Рекомендация") {
+                            Text(
+                                text = advice,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                         }
                     }
 

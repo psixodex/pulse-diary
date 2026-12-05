@@ -22,6 +22,8 @@ data class Measurement(
     /** 0 — не указан, иначе 1..10. */
     val stressLevel: Int = 0,
     val sleepQuality: SleepQuality = SleepQuality.NOT_SET,
+    /** Продолжительность сна за день в часах, например 7.5. */
+    val sleepHours: Double? = null,
     val weightKg: Double? = null,
     val activityType: ActivityType = ActivityType.NONE,
     val activityMinutes: Int = 0,
@@ -41,6 +43,7 @@ data class Measurement(
         get() = conditions.isNotEmpty() ||
             stressLevel > 0 ||
             sleepQuality != SleepQuality.NOT_SET ||
+            sleepHours != null ||
             weightKg != null ||
             activityType != ActivityType.NONE ||
             activityMinutes > 0 ||

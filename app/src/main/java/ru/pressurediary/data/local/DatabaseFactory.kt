@@ -17,7 +17,7 @@ object DatabaseFactory {
             AppDatabase::class.java,
             "pressure_diary.db"
         )
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .fallbackToDestructiveMigration()
             .build()
 
@@ -31,6 +31,12 @@ object DatabaseFactory {
             db.execSQL("ALTER TABLE measurements ADD COLUMN activityMinutes INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE measurements ADD COLUMN alcohol INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE measurements ADD COLUMN cigarettes INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
+    private val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE measurements ADD COLUMN sleepHours REAL")
         }
     }
 }

@@ -3,6 +3,7 @@ package ru.pressurediary.ui.form
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Context
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,23 +17,31 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.AccessTime
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -59,6 +68,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,6 +94,7 @@ fun MeasurementFormScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showSymptomsDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.isSaved, state.isDeleted) {
         if (state.isSaved || state.isDeleted) {
@@ -278,35 +290,21 @@ fun MeasurementFormScreen(
                         }
                     }
 
-                    Text(
-                        text = "Рука",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    DropdownField(
+                        label = "Рука",
+                        value = state.arm.label,
+                        options = Arm.entries,
+                        optionLabel = { it.label },
+                        onSelect = viewModel::onArmChange
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Arm.entries.forEach { arm ->
-                            FilterChip(
-                                selected = state.arm == arm,
-                                onClick = { viewModel.onArmChange(arm) },
-                                label = { Text(arm.label) }
-                            )
-                        }
-                    }
 
-                    Text(
-                        text = "Положение тела",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    DropdownField(
+                        label = "Положение тела",
+                        value = state.position.label,
+                        options = BodyPosition.entries,
+                        optionLabel = { it.label },
+                        onSelect = viewModel::onPositionChange
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        BodyPosition.entries.forEach { position ->
-                            FilterChip(
-                                selected = state.position == position,
-                                onClick = { viewModel.onPositionChange(position) },
-                                label = { Text(position.label) }
-                            )
-                        }
-                    }
                 }
 
                 FormSection(title = "Условия измерения") {
@@ -347,25 +345,33 @@ fun MeasurementFormScreen(
                         )
                     }
 
-                    Text(
-                        text = "Качество сна",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    DropdownField(
+                        label = "Качество сна",
+                        value = state.sleepQuality.label,
+                        options = SleepQuality.entries,
+                        optionLabel = { it.label },
+                        onSelect = viewModel::onSleepQualityChange
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        SleepQuality.entries
-                            .filter { it != SleepQuality.NOT_SET }
-                            .forEach { quality ->
-                                FilterChip(
-                                    selected = state.sleepQuality == quality,
-                                    onClick = { viewModel.onSleepQualityChange(quality) },
-                                    label = { Text(quality.label) }
-                                )
-                            }
-                    }
+
+                    OutlinedTextField(
+                        value = state.sleepHours,
+                        onValueChange = viewModel::onSleepHoursChange,
+                        label = { Text("Сон за день, ч") },
+                        isError = state.errors.sleepHours != null,
+                        supportingText = {
+                            Text(
+                                text = state.errors.sleepHours ?: "Например, 7,5",
+                                color = if (state.errors.sleepHours != null) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
                 FormSection(title = "Вес и активность") {
@@ -389,23 +395,13 @@ fun MeasurementFormScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Text(
-                        text = "Физическая активность",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    DropdownField(
+                        label = "Физическая активность",
+                        value = state.activityType.label,
+                        options = ActivityType.entries,
+                        optionLabel = { it.label },
+                        onSelect = viewModel::onActivityTypeChange
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        ActivityType.entries.forEach { activity ->
-                            FilterChip(
-                                selected = state.activityType == activity,
-                                onClick = { viewModel.onActivityTypeChange(activity) },
-                                label = { Text(activity.label) }
-                            )
-                        }
-                    }
                     OutlinedTextField(
                         value = state.activityMinutes,
                         onValueChange = viewModel::onActivityMinutesChange,
@@ -471,17 +467,26 @@ fun MeasurementFormScreen(
                 }
 
                 FormSection(title = "Симптомы") {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    OutlinedButton(
+                        onClick = { showSymptomsDialog = true },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        MeasurementFormViewModel.SYMPTOMS.forEach { symptom ->
-                            FilterChip(
-                                selected = symptom in state.selectedSymptoms,
-                                onClick = { viewModel.toggleSymptom(symptom) },
-                                label = { Text(symptom) }
-                            )
-                        }
+                        Text(
+                            text = if (state.selectedSymptoms.isEmpty()) {
+                                "Выбрать симптомы"
+                            } else {
+                                state.selectedSymptoms.joinToString(", ")
+                            },
+                            modifier = Modifier.weight(1f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Start
+                        )
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
 
@@ -542,6 +547,114 @@ fun MeasurementFormScreen(
                 }
             }
         )
+    }
+
+    if (showSymptomsDialog) {
+        SymptomsDialog(
+            selected = state.selectedSymptoms,
+            onToggle = viewModel::toggleSymptom,
+            onClear = viewModel::clearSymptoms,
+            onDismiss = { showSymptomsDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun SymptomsDialog(
+    selected: Set<String>,
+    onToggle: (String) -> Unit,
+    onClear: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Симптомы") },
+        text = {
+            LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                items(MeasurementFormViewModel.SYMPTOMS) { symptom ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onToggle(symptom) }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = symptom in selected,
+                            onCheckedChange = { onToggle(symptom) }
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = symptom,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Готово") }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    onClear()
+                    onDismiss()
+                }
+            ) {
+                Text("Сбросить")
+            }
+        }
+    )
+}
+
+@Composable
+private fun <T> DropdownField(
+    label: String,
+    value: String,
+    options: List<T>,
+    optionLabel: (T) -> String,
+    onSelect: (T) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(4.dp))
+        Box {
+            OutlinedButton(
+                onClick = { expanded = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = value,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Start
+                )
+                Icon(
+                    imageVector = Icons.Outlined.ArrowDropDown,
+                    contentDescription = null
+                )
+            }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(optionLabel(option)) },
+                        onClick = {
+                            onSelect(option)
+                            expanded = false
+                        }
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -26,6 +26,7 @@ data class BackupMeasurement(
     val conditions: List<String> = emptyList(),
     val stressLevel: Int = 0,
     val sleepQuality: String = "NOT_SET",
+    val sleepHours: Double? = null,
     val weightKg: Double? = null,
     val activityType: String = "NONE",
     val activityMinutes: Int = 0,

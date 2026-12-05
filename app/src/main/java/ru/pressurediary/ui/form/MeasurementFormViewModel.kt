@@ -28,6 +28,7 @@ data class FormErrors(
     val diastolic: String? = null,
     val pulse: String? = null,
     val weight: String? = null,
+    val sleepHours: String? = null,
     val activityMinutes: String? = null,
     val cigarettes: String? = null
 )
@@ -47,6 +48,7 @@ data class MeasurementFormUiState(
     val conditions: Set<MeasurementCondition> = emptySet(),
     val stressLevel: Int = 0,
     val sleepQuality: SleepQuality = SleepQuality.NOT_SET,
+    val sleepHours: String = "",
     val weight: String = "",
     val activityType: ActivityType = ActivityType.NONE,
     val activityMinutes: String = "",
@@ -114,6 +116,7 @@ class MeasurementFormViewModel @Inject constructor(
                         conditions = measurement.conditions.toSet(),
                         stressLevel = measurement.stressLevel,
                         sleepQuality = measurement.sleepQuality,
+                        sleepHours = measurement.sleepHours?.let(::formatWeight).orEmpty(),
                         weight = measurement.weightKg?.let(::formatWeight).orEmpty(),
                         activityType = measurement.activityType,
                         activityMinutes = measurement.activityMinutes
@@ -198,6 +201,31 @@ class MeasurementFormViewModel @Inject constructor(
         }
     }
 
+    fun onSleepHoursChange(value: String) {
+        val filtered = StringBuilder()
+        var separatorUsed = false
+        for (char in value) {
+            when {
+                char.isDigit() -> filtered.append(char)
+                (char == ',' || char == '.') && !separatorUsed -> {
+                    filtered.append(char)
+                    separatorUsed = true
+                }
+            }
+            if (filtered.length >= 4) break
+        }
+        _uiState.update {
+            it.copy(
+                sleepHours = filtered.toString(),
+                errors = it.errors.copy(sleepHours = null)
+            )
+        }
+    }
+
+    fun clearSymptoms() {
+        _uiState.update { it.copy(selectedSymptoms = emptySet()) }
+    }
+
     fun onWeightChange(value: String) {
         val filtered = StringBuilder()
         var separatorUsed = false
@@ -267,6 +295,14 @@ class MeasurementFormViewModel @Inject constructor(
         val diastolic = state.diastolic.toIntOrNull()
         val pulse = state.pulse.toIntOrNull()
 
+        val sleepHoursText = state.sleepHours.trim()
+        val sleepHoursValue = sleepHoursText.replace(',', '.').toDoubleOrNull()
+        val sleepHoursError = when {
+            sleepHoursText.isEmpty() -> null
+            sleepHoursValue == null -> "Введите число, например 7,5"
+            else -> MeasurementValidator.validateSleepHours(sleepHoursValue)
+        }
+
         val weightText = state.weight.trim()
         val weightValue = weightText.replace(',', '.').toDoubleOrNull()
         val weightError = when {
@@ -294,13 +330,15 @@ class MeasurementFormViewModel @Inject constructor(
             diastolic = MeasurementValidator.validateDiastolic(diastolic)
                 ?: MeasurementValidator.validatePair(systolic, diastolic),
             pulse = MeasurementValidator.validatePulse(pulse),
+            sleepHours = sleepHoursError,
             weight = weightError,
             activityMinutes = activityError,
             cigarettes = cigarettesError
         )
 
         if (errors.systolic != null || errors.diastolic != null || errors.pulse != null ||
-            errors.weight != null || errors.activityMinutes != null || errors.cigarettes != null
+            errors.weight != null || errors.sleepHours != null ||
+            errors.activityMinutes != null || errors.cigarettes != null
         ) {
             _uiState.update { it.copy(errors = errors) }
             return
@@ -321,6 +359,7 @@ class MeasurementFormViewModel @Inject constructor(
             conditions = state.conditions.toList(),
             stressLevel = state.stressLevel,
             sleepQuality = state.sleepQuality,
+            sleepHours = sleepHoursValue,
             weightKg = weightValue,
             activityType = state.activityType,
             activityMinutes = activityMinutesValue ?: 0,
@@ -381,12 +420,17 @@ class MeasurementFormViewModel @Inject constructor(
             "Головная боль",
             "Головокружение",
             "Шум в ушах",
+            "Мушки перед глазами",
             "Тошнота",
             "Слабость",
             "Одышка",
             "Боль в груди",
             "Учащённое сердцебиение",
-            NO_SYMPTOMS
+            "Онемение рук",
+            "Отеки",
+            "Тревога",
+            "Нарушение зрения",
+            "Нет симптомов"
         )
     }
 }

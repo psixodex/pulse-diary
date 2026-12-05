@@ -29,6 +29,7 @@ data class MeasurementEntity(
     val stressLevel: Int = 0,
     @ColumnInfo(defaultValue = "'NOT_SET'")
     val sleepQuality: String = "NOT_SET",
+    val sleepHours: Double? = null,
     val weightKg: Double? = null,
     @ColumnInfo(defaultValue = "'NONE'")
     val activityType: String = "NONE",

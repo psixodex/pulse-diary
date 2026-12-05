@@ -2,6 +2,7 @@ package ru.pressurediary.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -68,7 +70,8 @@ fun LineChart(
     labels: List<String>,
     series: List<ChartSeries>,
     modifier: Modifier = Modifier,
-    height: Dp = 180.dp
+    height: Dp = 180.dp,
+    onPointTap: ((Int) -> Unit)? = null
 ) {
     val allValues = series.flatMap { it.values }
     if (allValues.isEmpty()) return
@@ -113,10 +116,26 @@ fun LineChart(
                 )
             }
             Spacer(Modifier.width(8.dp))
+            val pointCount = series.maxOfOrNull { it.values.size } ?: 0
             Canvas(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .pointerInput(pointCount, onPointTap) {
+                        if (onPointTap != null && pointCount > 0) {
+                            detectTapGestures { offset ->
+                                val index = if (pointCount == 1) {
+                                    0
+                                } else {
+                                    val step = size.width.toFloat() / (pointCount - 1)
+                                    (offset.x / step)
+                                        .roundToInt()
+                                        .coerceIn(0, pointCount - 1)
+                                }
+                                onPointTap(index)
+                            }
+                        }
+                    }
             ) {
                 val width = size.width
                 val chartHeight = size.height

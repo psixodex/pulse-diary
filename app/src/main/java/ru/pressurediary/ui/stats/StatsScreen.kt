@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -26,9 +27,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.pressurediary.R
+import ru.pressurediary.domain.model.ChartPoint
 import ru.pressurediary.domain.model.ValueStats
 import ru.pressurediary.ui.components.ChartLegend
 import ru.pressurediary.ui.components.ChartSeries
@@ -53,6 +59,36 @@ import java.util.Locale
 @Composable
 fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var selectedPoint by remember { mutableStateOf<ChartPoint?>(null) }
+    var selectedWeight by remember { mutableStateOf<WeightPoint?>(null) }
+
+    selectedPoint?.let { point ->
+        AlertDialog(
+            onDismissRequest = { selectedPoint = null },
+            title = { Text(point.label) },
+            text = {
+                Column {
+                    Text("Систолическое: ${point.systolic} мм рт. ст.")
+                    Text("Диастолическое: ${point.diastolic} мм рт. ст.")
+                    Text("Пульс: ${point.pulse} уд/мин")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectedPoint = null }) { Text("Закрыть") }
+            }
+        )
+    }
+
+    selectedWeight?.let { weight ->
+        AlertDialog(
+            onDismissRequest = { selectedWeight = null },
+            title = { Text(weight.label) },
+            text = { Text("Вес: ${formatWeight(weight.value)} кг") },
+            confirmButton = {
+                TextButton(onClick = { selectedWeight = null }) { Text("Закрыть") }
+            }
+        )
+    }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("Статистика") }) },
@@ -118,7 +154,10 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                     Spacer(Modifier.height(12.dp))
                     LineChart(
                         labels = state.points.map { it.label },
-                        series = series
+                        series = series,
+                        onPointTap = { index ->
+                            state.points.getOrNull(index)?.let { selectedPoint = it }
+                        }
                     )
                 }
 
@@ -134,7 +173,10 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                     Spacer(Modifier.height(12.dp))
                     LineChart(
                         labels = state.points.map { it.label },
-                        series = series
+                        series = series,
+                        onPointTap = { index ->
+                            state.points.getOrNull(index)?.let { selectedPoint = it }
+                        }
                     )
                 }
 
@@ -151,7 +193,10 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                         Spacer(Modifier.height(12.dp))
                         LineChart(
                             labels = state.weightPoints.map { it.label },
-                            series = series
+                            series = series,
+                            onPointTap = { index ->
+                                state.weightPoints.getOrNull(index)?.let { selectedWeight = it }
+                            }
                         )
                         Spacer(Modifier.height(8.dp))
                         val min = state.weightPoints.minOf { it.value }

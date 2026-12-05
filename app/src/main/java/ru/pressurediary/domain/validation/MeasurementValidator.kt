@@ -10,6 +10,7 @@ object MeasurementValidator {
     val DIASTOLIC_RANGE = 30..200
     val PULSE_RANGE = 30..220
     val WEIGHT_RANGE = 20.0..300.0
+    val SLEEP_HOURS_RANGE = 0.0..24.0
     val ACTIVITY_MINUTES_RANGE = 0..600
     val CIGARETTES_RANGE = 0..100
 
@@ -43,6 +44,12 @@ object MeasurementValidator {
     fun validateWeight(value: Double?): String? = when {
         value == null -> null
         value !in WEIGHT_RANGE -> "Допустимо от 20 до 300 кг"
+        else -> null
+    }
+
+    fun validateSleepHours(value: Double?): String? = when {
+        value == null -> null
+        value !in SLEEP_HOURS_RANGE -> "Допустимо от 0 до 24 часов"
         else -> null
     }
 

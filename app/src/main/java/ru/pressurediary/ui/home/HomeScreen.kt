@@ -45,6 +45,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.pressurediary.domain.model.Measurement
 import ru.pressurediary.domain.model.PressureAverage
+import ru.pressurediary.domain.model.SleepAdvisor
 import ru.pressurediary.R
 import ru.pressurediary.ui.components.EmptyState
 import ru.pressurediary.ui.components.MeasurementListItem
@@ -129,6 +130,28 @@ fun HomeScreen(
                 } else {
                     item {
                         LastMeasurementCard(measurement = state.lastMeasurement)
+                    }
+
+                    val advice = state.lastMeasurement?.let {
+                        SleepAdvisor.advice(it.sleepHours, it.category)
+                    }
+                    if (advice != null) {
+                        item {
+                            Card(modifier = Modifier.fillMaxWidth()) {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text(
+                                        text = "Совет",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = advice,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     item {
