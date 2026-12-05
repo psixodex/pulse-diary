@@ -37,6 +37,7 @@ data class HistoryUiState(
     val customDate: LocalDate? = null,
     val sort: SortOrder = SortOrder.DATE_DESC,
     val items: List<Measurement> = emptyList(),
+    val dayCounts: Map<LocalDate, Int> = emptyMap(),
     val totalCount: Int = 0,
     val isLoading: Boolean = true
 )
@@ -69,12 +70,16 @@ class HistoryViewModel @Inject constructor(
             SortOrder.SYS_ASC -> filtered.sortedBy { it.systolic }
         }
 
+        val zone = ZoneId.systemDefault()
+        val counts = all.groupingBy { it.timestamp.toLocalDate(zone) }.eachCount()
+
         HistoryUiState(
             query = searchQuery,
             filter = dateFilter,
             customDate = pickedDate,
             sort = sortOrder,
             items = sorted,
+            dayCounts = counts,
             totalCount = all.size,
             isLoading = false
         )
@@ -100,6 +105,16 @@ class HistoryViewModel @Inject constructor(
     fun onCustomDateChange(date: LocalDate) {
         customDate.value = date
         filter.value = DateFilter.CUSTOM
+    }
+
+    fun onDaySelected(date: LocalDate) {
+        if (filter.value == DateFilter.CUSTOM && customDate.value == date) {
+            filter.value = DateFilter.ALL
+            customDate.value = null
+        } else {
+            customDate.value = date
+            filter.value = DateFilter.CUSTOM
+        }
     }
 
     fun onSortChange(value: SortOrder) {

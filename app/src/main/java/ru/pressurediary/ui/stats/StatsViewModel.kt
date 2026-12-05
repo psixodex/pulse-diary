@@ -41,6 +41,9 @@ data class StatsUiState(
     val points: List<ChartPoint> = emptyList(),
     val weightPoints: List<WeightPoint> = emptyList(),
     val stats: MeasurementStats = MeasurementStats(),
+    val previous: MeasurementStats = MeasurementStats(),
+    val morning: MeasurementStats = MeasurementStats(),
+    val evening: MeasurementStats = MeasurementStats(),
     val isLoading: Boolean = true
 )
 
@@ -77,6 +80,10 @@ class StatsViewModel @Inject constructor(
                 val filtered = all
                     .filter { it.timestamp.toLocalDate(zone) == today }
                     .sortedBy { it.timestamp }
+                val previous = previousPeriod(all, zone, today, selectedPeriod)
+                val (morning, evening) = filtered.partition {
+                    it.timestamp.atZone(zone).hour < 12
+                }
                 StatsUiState(
                     period = selectedPeriod,
                     points = filtered.map {
@@ -96,6 +103,9 @@ class StatsViewModel @Inject constructor(
                         }
                     },
                     stats = MeasurementStats.from(filtered),
+                    previous = MeasurementStats.from(previous),
+                    morning = MeasurementStats.from(morning),
+                    evening = MeasurementStats.from(evening),
                     isLoading = false
                 )
             }
@@ -106,11 +116,18 @@ class StatsViewModel @Inject constructor(
                     val date = it.timestamp.toLocalDate(zone)
                     !date.isBefore(from) && !date.isAfter(today)
                 }
+                val previous = previousPeriod(all, zone, today, selectedPeriod)
+                val (morning, evening) = filtered.partition {
+                    it.timestamp.atZone(zone).hour < 12
+                }
                 StatsUiState(
                     period = selectedPeriod,
                     points = dailyPoints(filtered, zone, from, today),
                     weightPoints = weightDailyPoints(filtered, zone, from, today),
                     stats = MeasurementStats.from(filtered),
+                    previous = MeasurementStats.from(previous),
+                    morning = MeasurementStats.from(morning),
+                    evening = MeasurementStats.from(evening),
                     isLoading = false
                 )
             }
@@ -121,11 +138,18 @@ class StatsViewModel @Inject constructor(
                     val date = it.timestamp.toLocalDate(zone)
                     !date.isBefore(from) && !date.isAfter(today)
                 }
+                val previous = previousPeriod(all, zone, today, selectedPeriod)
+                val (morning, evening) = filtered.partition {
+                    it.timestamp.atZone(zone).hour < 12
+                }
                 StatsUiState(
                     period = selectedPeriod,
                     points = dailyPoints(filtered, zone, from, today),
                     weightPoints = weightDailyPoints(filtered, zone, from, today),
                     stats = MeasurementStats.from(filtered),
+                    previous = MeasurementStats.from(previous),
+                    morning = MeasurementStats.from(morning),
+                    evening = MeasurementStats.from(evening),
                     isLoading = false
                 )
             }
@@ -136,14 +160,46 @@ class StatsViewModel @Inject constructor(
                     val date = it.timestamp.toLocalDate(zone)
                     !date.isBefore(from) && !date.isAfter(today)
                 }
+                val previous = previousPeriod(all, zone, today, selectedPeriod)
+                val (morning, evening) = filtered.partition {
+                    it.timestamp.atZone(zone).hour < 12
+                }
                 StatsUiState(
                     period = selectedPeriod,
                     points = monthlyPoints(filtered, zone, today),
                     weightPoints = weightMonthlyPoints(filtered, zone, today),
                     stats = MeasurementStats.from(filtered),
+                    previous = MeasurementStats.from(previous),
+                    morning = MeasurementStats.from(morning),
+                    evening = MeasurementStats.from(evening),
                     isLoading = false
                 )
             }
+        }
+    }
+
+    private fun previousPeriod(
+        all: List<Measurement>,
+        zone: ZoneId,
+        today: LocalDate,
+        period: StatsPeriod
+    ): List<Measurement> {
+        val currentFrom = when (period) {
+            StatsPeriod.DAY -> today
+            StatsPeriod.WEEK -> today.minusDays(6)
+            StatsPeriod.MONTH -> today.minusDays(29)
+            StatsPeriod.YEAR -> today.minusMonths(11).withDayOfMonth(1)
+        }
+        val previousFrom = when (period) {
+            StatsPeriod.DAY -> currentFrom.minusDays(1)
+            StatsPeriod.WEEK -> currentFrom.minusDays(7)
+            StatsPeriod.MONTH -> currentFrom.minusDays(30)
+            StatsPeriod.YEAR -> currentFrom.minusMonths(12)
+        }
+        val previousTo = currentFrom.minusDays(1)
+        return all.filter {
+            val date = it.timestamp.toLocalDate(zone)
+            !date.isBefore(previousFrom) && !date.isAfter(previousTo)
         }
     }
 

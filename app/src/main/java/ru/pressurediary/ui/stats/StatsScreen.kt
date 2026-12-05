@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Insights
@@ -26,6 +27,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -44,14 +46,18 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.pressurediary.R
 import ru.pressurediary.domain.model.ChartPoint
+import ru.pressurediary.domain.model.MeasurementStats
 import ru.pressurediary.domain.model.ValueStats
 import ru.pressurediary.ui.components.ChartLegend
 import ru.pressurediary.ui.components.ChartSeries
 import ru.pressurediary.ui.components.EmptyState
 import ru.pressurediary.ui.components.LineChart
+import ru.pressurediary.ui.components.MarkerShape
 import ru.pressurediary.ui.theme.ChartDiastolic
 import ru.pressurediary.ui.theme.ChartPulse
 import ru.pressurediary.ui.theme.ChartSystolic
+import ru.pressurediary.ui.theme.PressureHigh
+import ru.pressurediary.ui.theme.PressureNormal
 import ru.pressurediary.ui.theme.ChartWeight
 import java.util.Locale
 
@@ -142,7 +148,8 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                     systolic = state.stats.systolic,
                     diastolic = state.stats.diastolic,
                     pulse = state.stats.pulse,
-                    count = state.stats.count
+                    count = state.stats.count,
+                    previous = state.previous
                 )
 
                 ChartCard(title = "Артериальное давление") {
@@ -155,18 +162,34 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                         ChartSeries(
                             label = "Диастолическое",
                             color = ChartDiastolic,
-                            values = state.points.map { it.diastolic.toFloat() }
+                            values = state.points.map { it.diastolic.toFloat() },
+                            shape = MarkerShape.DIAMOND
                         )
                     )
                     ChartLegend(series = series)
+                    Text(
+                        text = "Целевой диапазон 60–140",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Spacer(Modifier.height(12.dp))
                     LineChart(
                         labels = state.points.map { it.label },
                         series = series,
+                        band = 60f..140f,
+                        contentDescription = "График давления, измерений: ${state.points.size}. " +
+                            "Систолическое от ${state.points.minOf { it.systolic }} " +
+                            "до ${state.points.maxOf { it.systolic }}, диастолическое от " +
+                            "${state.points.minOf { it.diastolic }} до " +
+                            "${state.points.maxOf { it.diastolic }}.",
                         onPointTap = { index ->
                             state.points.getOrNull(index)?.let { selectedPoint = it }
                         }
                     )
+                }
+
+                if (state.morning.count > 0 || state.evening.count > 0) {
+                    DayPartCard(morning = state.morning, evening = state.evening)
                 }
 
                 ChartCard(title = "Пульс") {
@@ -251,7 +274,8 @@ private fun StatsCard(
     systolic: ValueStats?,
     diastolic: ValueStats?,
     pulse: ValueStats?,
-    count: Int
+    count: Int,
+    previous: MeasurementStats
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -287,8 +311,40 @@ private fun StatsCard(
             StatRow("САД", systolic, ChartSystolic)
             StatRow("ДАД", diastolic, ChartDiastolic)
             StatRow("Пульс", pulse, ChartPulse)
+            if (previous.count > 0 && systolic != null && diastolic != null) {
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                Spacer(Modifier.height(8.dp))
+                DeltaRow(
+                    currentSystolic = systolic,
+                    currentDiastolic = diastolic,
+                    previous = previous
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun DeltaRow(
+    currentSystolic: ValueStats,
+    currentDiastolic: ValueStats,
+    previous: MeasurementStats
+) {
+    val previousSystolic = previous.systolic ?: return
+    val previousDiastolic = previous.diastolic ?: return
+    val deltaSystolic = currentSystolic.average - previousSystolic.average
+    val deltaDiastolic = currentDiastolic.average - previousDiastolic.average
+    val worse = deltaSystolic > 0 || deltaDiastolic > 0
+    val color = if (worse) PressureHigh else PressureNormal
+    val arrow = if (deltaSystolic <= 0 && deltaDiastolic <= 0) "↓" else "↑"
+    val signed = { value: Int -> (if (value > 0) "+" else "") + value }
+    Text(
+        text = "$arrow к прошлому периоду: ${signed(deltaSystolic)} / " +
+            "${signed(deltaDiastolic)} мм рт. ст.",
+        style = MaterialTheme.typography.labelMedium,
+        color = color
+    )
 }
 
 @Composable
@@ -330,6 +386,81 @@ private fun RowScope.ValueCell(value: String?) {
         style = MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center
     )
+}
+
+@Composable
+private fun DayPartCard(
+    morning: MeasurementStats,
+    evening: MeasurementStats
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Утро и вечер",
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Средние по времени суток",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DayPartCell(
+                    label = "Утро",
+                    stats = morning,
+                    modifier = Modifier.weight(1f)
+                )
+                DayPartCell(
+                    label = "Вечер",
+                    stats = evening,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.DayPartCell(
+    label: String,
+    stats: MeasurementStats,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = "$label · ${stats.count}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = if (stats.systolic != null && stats.diastolic != null) {
+                    "${stats.systolic.average}/${stats.diastolic.average}"
+                } else {
+                    "—"
+                },
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = stats.pulse?.let { "пульс ${it.average}" } ?: "нет данных",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 private fun formatWeight(value: Float): String =

@@ -63,6 +63,14 @@ data class MeasurementFormUiState(
 ) {
     val isEditing: Boolean
         get() = measurementId > 0L
+
+    val canSave: Boolean
+        get() {
+            val s = systolic.toIntOrNull() ?: return false
+            val d = diastolic.toIntOrNull() ?: return false
+            val p = pulse.toIntOrNull() ?: return false
+            return MeasurementValidator.isValid(s, d, p)
+        }
 }
 
 @HiltViewModel
