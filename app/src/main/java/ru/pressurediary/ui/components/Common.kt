@@ -25,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ru.pressurediary.domain.model.Measurement
 import ru.pressurediary.domain.model.PressureCategory
+import ru.pressurediary.ui.theme.LocalIsDarkTheme
 import ru.pressurediary.ui.theme.color
 import ru.pressurediary.ui.theme.containerColor
 import ru.pressurediary.ui.util.formatDateTime
@@ -174,7 +176,8 @@ fun EmptyState(
     description: String,
     modifier: Modifier = Modifier,
     icon: ImageVector = Icons.Outlined.Info,
-    imageRes: Int? = null
+    imageRes: Int? = null,
+    imageResDark: Int? = null
 ) {
     Column(
         modifier = modifier
@@ -182,12 +185,15 @@ fun EmptyState(
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (imageRes != null) {
+        val illustration = if (LocalIsDarkTheme.current) imageResDark ?: imageRes else imageRes
+        if (illustration != null) {
             Image(
-                painter = painterResource(id = imageRes),
+                painter = painterResource(id = illustration),
                 contentDescription = null,
-                modifier = Modifier.size(160.dp),
-                contentScale = ContentScale.Fit
+                modifier = Modifier
+                    .size(168.dp)
+                    .clip(RoundedCornerShape(28.dp)),
+                contentScale = ContentScale.Crop
             )
         } else {
             Icon(

@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import ru.pressurediary.domain.model.ThemeMode
+import ru.pressurediary.domain.model.ThemePalette
 import java.io.IOException
 import java.util.Locale
 import javax.inject.Inject
@@ -30,6 +31,8 @@ data class ReminderTime(val hour: Int, val minute: Int) {
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themePalette: ThemePalette = ThemePalette.MINIMAL,
+    val customAccent: Int = 0xFFE62BBF.toInt(),
     val reminderEnabled: Boolean = false,
     val reminderTimes: List<ReminderTime> = listOf(ReminderTime(8, 0)),
     val onboardingCompleted: Boolean = false
@@ -48,6 +51,8 @@ class SettingsRepository @Inject constructor(
 ) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val THEME_PALETTE = stringPreferencesKey("theme_palette")
+        val CUSTOM_ACCENT = intPreferencesKey("custom_accent")
         val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
         val REMINDER_HOUR = intPreferencesKey("reminder_hour")
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
@@ -76,6 +81,10 @@ class SettingsRepository @Inject constructor(
 
             AppSettings(
                 themeMode = theme,
+                themePalette = preferences[Keys.THEME_PALETTE]
+                    ?.let { name -> ThemePalette.entries.firstOrNull { it.name == name } }
+                    ?: ThemePalette.MINIMAL,
+                customAccent = preferences[Keys.CUSTOM_ACCENT] ?: 0xFFE62BBF.toInt(),
                 reminderEnabled = preferences[Keys.REMINDER_ENABLED] ?: false,
                 reminderTimes = times,
                 onboardingCompleted = preferences[Keys.ONBOARDING_COMPLETED] ?: false
@@ -84,6 +93,14 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.settingsDataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun setThemePalette(palette: ThemePalette) {
+        context.settingsDataStore.edit { it[Keys.THEME_PALETTE] = palette.name }
+    }
+
+    suspend fun setCustomAccent(color: Int) {
+        context.settingsDataStore.edit { it[Keys.CUSTOM_ACCENT] = color }
     }
 
     suspend fun setReminderEnabled(enabled: Boolean) {

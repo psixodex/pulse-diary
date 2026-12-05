@@ -132,11 +132,19 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
             if (state.points.isEmpty()) {
                 EmptyState(
                     imageRes = R.drawable.illustration_stats,
+                    imageResDark = R.drawable.illustration_stats_dark,
                     icon = Icons.Outlined.Insights,
                     title = "Недостаточно данных",
                     description = "За выбранный период измерений нет. Добавьте записи или выберите другой период."
                 )
             } else {
+                StatsCard(
+                    systolic = state.stats.systolic,
+                    diastolic = state.stats.diastolic,
+                    pulse = state.stats.pulse,
+                    count = state.stats.count
+                )
+
                 ChartCard(title = "Артериальное давление") {
                     val series = listOf(
                         ChartSeries(
@@ -211,13 +219,6 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                         )
                     }
                 }
-
-                StatsCard(
-                    systolic = state.stats.systolic,
-                    diastolic = state.stats.diastolic,
-                    pulse = state.stats.pulse,
-                    count = state.stats.count
-                )
             }
         }
     }

@@ -47,6 +47,13 @@ enum class ThemeMode(val label: String) {
     DARK("Тёмная")
 }
 
+enum class ThemePalette(val label: String) {
+    MINIMAL("Минимализм"),
+    GRAPHITE("Графит"),
+    PINK("Розовая"),
+    CUSTOM("Своя")
+}
+
 /** Обстоятельства измерения. */
 enum class MeasurementCondition(val label: String) {
     AFTER_SLEEP("После сна"),

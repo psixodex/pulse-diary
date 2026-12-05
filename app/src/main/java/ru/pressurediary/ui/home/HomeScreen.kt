@@ -123,6 +123,7 @@ fun HomeScreen(
                     item {
                         EmptyState(
                             imageRes = R.drawable.illustration_empty,
+                            imageResDark = R.drawable.illustration_empty_dark,
                             title = "Добавьте первое измерение",
                             description = "Нажмите «Добавить измерение» — появятся средние значения и динамика."
                         )

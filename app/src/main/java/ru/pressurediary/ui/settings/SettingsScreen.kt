@@ -8,8 +8,11 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -25,9 +28,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
@@ -38,6 +43,8 @@ import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -45,6 +52,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -60,8 +68,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -69,6 +79,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.pressurediary.data.settings.AppSettings
 import ru.pressurediary.data.settings.ReminderTime
 import ru.pressurediary.domain.model.ThemeMode
+import ru.pressurediary.domain.model.ThemePalette
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -84,6 +95,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingRestore by remember { mutableStateOf<Uri?>(null) }
+    var paletteExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(message) {
         val text = message
@@ -159,6 +171,67 @@ fun SettingsScreen(
                                 onClick = { viewModel.setThemeMode(mode) },
                                 label = { Text(mode.label) }
                             )
+                        }
+                    }
+                    Text(
+                        text = "Цветовая схема",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Box {
+                        OutlinedButton(
+                            onClick = { paletteExpanded = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = settings.themePalette.label,
+                                modifier = Modifier.weight(1f),
+                                textAlign = TextAlign.Start
+                            )
+                            Icon(
+                                imageVector = Icons.Outlined.ArrowDropDown,
+                                contentDescription = null
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = paletteExpanded,
+                            onDismissRequest = { paletteExpanded = false }
+                        ) {
+                            ThemePalette.entries.forEach { palette ->
+                                DropdownMenuItem(
+                                    text = { Text(palette.label) },
+                                    onClick = {
+                                        viewModel.setThemePalette(palette)
+                                        paletteExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    if (settings.themePalette == ThemePalette.CUSTOM) {
+                        val accents = listOf(
+                            0xFFE62BBF, 0xFF7C4DFF, 0xFF2F6BFF, 0xFF12B3A8,
+                            0xFF1FA971, 0xFFFF8A3D, 0xFFE8455F, 0xFF111111
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            accents.forEach { value ->
+                                val selected = settings.customAccent == value.toInt()
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .background(Color(value.toInt()), CircleShape)
+                                        .border(
+                                            width = if (selected) 3.dp else 1.dp,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onSurface
+                                            } else {
+                                                MaterialTheme.colorScheme.outline
+                                            },
+                                            shape = CircleShape
+                                        )
+                                        .clickable { viewModel.setCustomAccent(value.toInt()) }
+                                )
+                            }
                         }
                     }
                 }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.pressurediary.data.settings.SettingsRepository
 import ru.pressurediary.domain.model.ThemeMode
+import ru.pressurediary.domain.model.ThemePalette
 import javax.inject.Inject
 
 @HiltViewModel
@@ -23,6 +24,22 @@ class MainViewModel @Inject constructor(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
             initialValue = ThemeMode.SYSTEM
+        )
+
+    val themePalette: StateFlow<ThemePalette> = settingsRepository.settings
+        .map { it.themePalette }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = ThemePalette.MINIMAL
+        )
+
+    val customAccent: StateFlow<Int> = settingsRepository.settings
+        .map { it.customAccent }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = 0xFFE62BBF.toInt()
         )
 
     val onboardingCompleted: StateFlow<Boolean?> = settingsRepository.settings

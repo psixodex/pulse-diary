@@ -17,6 +17,7 @@ import ru.pressurediary.data.settings.AppSettings
 import ru.pressurediary.data.settings.ReminderTime
 import ru.pressurediary.data.settings.SettingsRepository
 import ru.pressurediary.domain.model.ThemeMode
+import ru.pressurediary.domain.model.ThemePalette
 import ru.pressurediary.work.ReminderScheduler
 import javax.inject.Inject
 
@@ -44,6 +45,18 @@ class SettingsViewModel @Inject constructor(
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             settingsRepository.setThemeMode(mode)
+        }
+    }
+
+    fun setThemePalette(palette: ThemePalette) {
+        viewModelScope.launch {
+            settingsRepository.setThemePalette(palette)
+        }
+    }
+
+    fun setCustomAccent(color: Int) {
+        viewModelScope.launch {
+            settingsRepository.setCustomAccent(color)
         }
     }
 

@@ -86,7 +86,7 @@ fun AppNavigation(
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
+                NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0)) {
                     BottomItem.entries.forEach { item ->
                         val selected = currentRoute == item.route
                         NavigationBarItem(

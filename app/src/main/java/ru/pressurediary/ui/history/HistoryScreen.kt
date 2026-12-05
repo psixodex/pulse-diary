@@ -205,6 +205,7 @@ fun HistoryScreen(
             if (state.items.isEmpty()) {
                 EmptyState(
                     imageRes = R.drawable.illustration_search,
+                    imageResDark = R.drawable.illustration_search_dark,
                     icon = Icons.Outlined.Timeline,
                     title = "Записей не найдено",
                     description = if (state.totalCount == 0) {

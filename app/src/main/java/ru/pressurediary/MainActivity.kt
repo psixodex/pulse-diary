@@ -31,10 +31,16 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+            val themePalette by viewModel.themePalette.collectAsStateWithLifecycle()
+            val customAccent by viewModel.customAccent.collectAsStateWithLifecycle()
             val onboardingCompleted by viewModel.onboardingCompleted.collectAsStateWithLifecycle()
             val openForm by openFormRequest.collectAsStateWithLifecycle()
 
-            PressureDiaryTheme(themeMode = themeMode) {
+            PressureDiaryTheme(
+                themeMode = themeMode,
+                palette = themePalette,
+                customAccent = customAccent
+            ) {
                 when (onboardingCompleted) {
                     null -> Box(modifier = Modifier.fillMaxSize())
                     false -> OnboardingScreen(onFinish = viewModel::completeOnboarding)
