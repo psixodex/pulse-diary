@@ -16,27 +16,37 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 data class ChartSeries(
     val label: String,
     val color: Color,
-    val values: List<Float>
+    val values: List<Float>,
+    val shape: MarkerShape = MarkerShape.CIRCLE
 )
+
+enum class MarkerShape { CIRCLE, DIAMOND }
 
 @Composable
 fun ChartLegend(
@@ -52,7 +62,17 @@ fun ChartLegend(
                 Box(
                     modifier = Modifier
                         .size(8.dp)
-                        .background(item.color, CircleShape)
+                        .graphicsLayer {
+                            rotationZ = if (item.shape == MarkerShape.DIAMOND) 45f else 0f
+                        }
+                        .background(
+                            color = item.color,
+                            shape = if (item.shape == MarkerShape.DIAMOND) {
+                                RoundedCornerShape(1.dp)
+                            } else {
+                                CircleShape
+                            }
+                        )
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
@@ -71,9 +91,12 @@ fun LineChart(
     series: List<ChartSeries>,
     modifier: Modifier = Modifier,
     height: Dp = 180.dp,
+    band: ClosedFloatingPointRange<Float>? = null,
+    contentDescription: String? = null,
     onPointTap: ((Int) -> Unit)? = null
 ) {
-    val allValues = series.flatMap { it.values }
+    val allValues = series.flatMap { it.values } +
+        (band?.let { listOf(it.start, it.endInclusive) } ?: emptyList())
     if (allValues.isEmpty()) return
 
     val minValue = allValues.min()
@@ -85,6 +108,8 @@ fun LineChart(
 
     val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
     val axisTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val bandColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.07f)
+    val surfaceColor = MaterialTheme.colorScheme.surface
 
     Column(modifier = modifier) {
         Row(
@@ -121,6 +146,11 @@ fun LineChart(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .semantics {
+                        if (contentDescription != null) {
+                            this.contentDescription = contentDescription
+                        }
+                    }
                     .pointerInput(pointCount, onPointTap) {
                         if (onPointTap != null && pointCount > 0) {
                             detectTapGestures { offset ->
@@ -139,6 +169,18 @@ fun LineChart(
             ) {
                 val width = size.width
                 val chartHeight = size.height
+
+                band?.let { rangeBand ->
+                    val bandTop = chartHeight -
+                        ((rangeBand.endInclusive - bottom) / range) * chartHeight
+                    val bandBottom = chartHeight -
+                        ((rangeBand.start - bottom) / range) * chartHeight
+                    drawRect(
+                        color = bandColor,
+                        topLeft = Offset(0f, bandTop),
+                        size = Size(width, bandBottom - bandTop)
+                    )
+                }
 
                 for (index in 0..3) {
                     val y = chartHeight * index / 3f
@@ -162,13 +204,50 @@ fun LineChart(
                         return Offset(x, y)
                     }
 
+                    fun drawMarker(
+                        center: Offset,
+                        color: Color,
+                        shape: MarkerShape,
+                        radius: Float
+                    ) {
+                        if (shape == MarkerShape.DIAMOND) {
+                            val diamond = Path().apply {
+                                moveTo(center.x, center.y - radius)
+                                lineTo(center.x + radius, center.y)
+                                lineTo(center.x, center.y + radius)
+                                lineTo(center.x - radius, center.y)
+                                close()
+                            }
+                            drawPath(diamond, surfaceColor)
+                            drawPath(
+                                diamond,
+                                color,
+                                style = Stroke(width = 1.6.dp.toPx())
+                            )
+                        } else {
+                            drawCircle(color = color, radius = radius, center = center)
+                        }
+                    }
+
                     if (line.values.size == 1) {
-                        drawCircle(
+                        drawMarker(
+                            center = pointAt(0),
                             color = line.color,
-                            radius = 4.dp.toPx(),
-                            center = pointAt(0)
+                            shape = line.shape,
+                            radius = 4.dp.toPx()
                         )
                     } else {
+                        val dense = line.values.size > 20
+                        val markerEvery = if (dense) {
+                            ceil(line.values.size / 12f).toInt().coerceAtLeast(1)
+                        } else {
+                            1
+                        }
+                        val dash = if (dense && line.shape == MarkerShape.DIAMOND) {
+                            PathEffect.dashPathEffect(floatArrayOf(12f, 9f))
+                        } else {
+                            null
+                        }
                         val path = Path()
                         for (index in line.values.indices) {
                             val point = pointAt(index)
@@ -181,14 +260,21 @@ fun LineChart(
                             style = Stroke(
                                 width = 2.5.dp.toPx(),
                                 cap = StrokeCap.Round,
-                                join = StrokeJoin.Round
+                                join = StrokeJoin.Round,
+                                pathEffect = dash
                             )
                         )
                         for (index in line.values.indices) {
-                            drawCircle(
+                            if (dense && index % markerEvery != 0 &&
+                                index != line.values.lastIndex
+                            ) {
+                                continue
+                            }
+                            drawMarker(
+                                center = pointAt(index),
                                 color = line.color,
-                                radius = 3.dp.toPx(),
-                                center = pointAt(index)
+                                shape = line.shape,
+                                radius = if (dense) 2.8.dp.toPx() else 3.2.dp.toPx()
                             )
                         }
                     }
