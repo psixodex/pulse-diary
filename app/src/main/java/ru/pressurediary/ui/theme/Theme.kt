@@ -124,40 +124,68 @@ private val MinimalLightColors = lightColorScheme(
     primary = Color(0xFF111111), onPrimary = Color.White,
     primaryContainer = Color(0xFFF1F1F1), onPrimaryContainer = Color(0xFF111111),
     secondary = Color(0xFF555555), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFEDEDED), onSecondaryContainer = Color(0xFF1A1A1A),
+    tertiary = Color(0xFF3A3A3A), onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFE4E4E4), onTertiaryContainer = Color(0xFF0A0A0A),
     background = Color(0xFFFAFAFA), onBackground = Color(0xFF0A0A0A),
     surface = Color.White, onSurface = Color(0xFF0A0A0A),
     surfaceVariant = Color(0xFFF1F1F1), onSurfaceVariant = Color(0xFF6B6B6B),
-    outline = Color(0xFFE6E6E6), error = Color(0xFFD92D4B), onError = Color.White
+    outline = Color(0xFFE6E6E6), outlineVariant = Color(0xFFDDDDDD),
+    surfaceTint = Color(0xFF111111),
+    inverseSurface = Color(0xFF2A2A2A), inverseOnSurface = Color(0xFFF5F5F5),
+    scrim = Color.Black,
+    error = Color(0xFFD92D4B), onError = Color.White
 )
 
 private val MinimalDarkColors = darkColorScheme(
     primary = Color.White, onPrimary = Color(0xFF0A0A0A),
     primaryContainer = Color(0xFF2A2A2A), onPrimaryContainer = Color.White,
     secondary = Color(0xFFCFCFCF), onSecondary = Color(0xFF0A0A0A),
+    secondaryContainer = Color(0xFF2E2E2E), onSecondaryContainer = Color(0xFFF0F0F0),
+    tertiary = Color(0xFFE0E0E0), onTertiary = Color(0xFF0A0A0A),
+    tertiaryContainer = Color(0xFF303030), onTertiaryContainer = Color(0xFFF5F5F5),
     background = Color(0xFF0A0A0A), onBackground = Color(0xFFF5F5F5),
     surface = Color(0xFF141414), onSurface = Color(0xFFF5F5F5),
     surfaceVariant = Color(0xFF242424), onSurfaceVariant = Color(0xFFA3A3A3),
-    outline = Color(0xFF3A3A3A), error = Color(0xFFFF6B81), onError = Color(0xFF3A0010)
+    outline = Color(0xFF3A3A3A), outlineVariant = Color(0xFF3A3A3A),
+    surfaceTint = Color.White,
+    inverseSurface = Color(0xFFF5F5F5), inverseOnSurface = Color(0xFF1A1A1A),
+    scrim = Color.Black,
+    error = Color(0xFFFF6B81), onError = Color(0xFF3A0010)
 )
 
 private val GraphiteLightColors = lightColorScheme(
     primary = Color(0xFF3B5BDB), onPrimary = Color.White,
     primaryContainer = Color(0xFFDBE4FF), onPrimaryContainer = Color(0xFF14224D),
     secondary = Color(0xFF52617A), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFDDE3F0), onSecondaryContainer = Color(0xFF1A2233),
+    tertiary = Color(0xFF3B5BDB), onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFDBE4FF), onTertiaryContainer = Color(0xFF14224D),
     background = Color(0xFFF3F5F9), onBackground = Color(0xFF121826),
     surface = Color.White, onSurface = Color(0xFF121826),
     surfaceVariant = Color(0xFFE5E9F2), onSurfaceVariant = Color(0xFF5C667A),
-    outline = Color(0xFFC3CAD8), error = Color(0xFFD92D4B), onError = Color.White
+    outline = Color(0xFFC3CAD8), outlineVariant = Color(0xFFD5DBE6),
+    surfaceTint = Color(0xFF3B5BDB),
+    inverseSurface = Color(0xFF121826), inverseOnSurface = Color(0xFFF3F5F9),
+    scrim = Color.Black,
+    error = Color(0xFFD92D4B), onError = Color.White
 )
 
 private val GraphiteDarkColors = darkColorScheme(
     primary = Color(0xFF8FA6FF), onPrimary = Color(0xFF0A1230),
     primaryContainer = Color(0xFF23315E), onPrimaryContainer = Color(0xFFDBE4FF),
     secondary = Color(0xFFAFC0E8), onSecondary = Color(0xFF14224D),
+    secondaryContainer = Color(0xFF2A3448), onSecondaryContainer = Color(0xFFDBE4FF),
+    tertiary = Color(0xFF8FA6FF), onTertiary = Color(0xFF0A1230),
+    tertiaryContainer = Color(0xFF23315E), onTertiaryContainer = Color(0xFFDBE4FF),
     background = Color(0xFF0E1117), onBackground = Color(0xFFE8ECF6),
     surface = Color(0xFF161A22), onSurface = Color(0xFFE8ECF6),
     surfaceVariant = Color(0xFF232A36), onSurfaceVariant = Color(0xFF98A2B8),
-    outline = Color(0xFF3A4354), error = Color(0xFFFF6B81), onError = Color(0xFF3A0010)
+    outline = Color(0xFF3A4354), outlineVariant = Color(0xFF3A4354),
+    surfaceTint = Color(0xFF8FA6FF),
+    inverseSurface = Color(0xFFE8ECF6), inverseOnSurface = Color(0xFF161A22),
+    scrim = Color.Black,
+    error = Color(0xFFFF6B81), onError = Color(0xFF3A0010)
 )
 
 private val NeonLightColors = lightColorScheme(
